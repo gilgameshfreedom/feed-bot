@@ -38,6 +38,9 @@ docker run -d --name feed-bot --restart unless-stopped \
 
 Run only one instance per bot token.
 
+Every merge to `master` also publishes the image as `ghcr.io/gilgameshfreedom/feed-bot:latest`
+and `:sha-<commit>`.
+
 ## Settings
 
 | Variable | Default | |
