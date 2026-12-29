@@ -118,10 +118,10 @@ func (b *Bot) add(ctx context.Context, raw string) string {
 	if err != nil {
 		return fmt.Sprintf("Could not add %s: %v", raw, err)
 	}
-	if exists, err := b.store.HasSite(res.URL); err != nil {
+	if dup, err := b.store.FindDuplicate(res); err != nil {
 		return b.internal("add", err)
-	} else if exists {
-		return "Already following " + res.URL
+	} else if dup != nil {
+		return fmt.Sprintf("⚠️ Already following this site, nothing was added.\n#%d %s\n%s", dup.ID, dup.Title, dup.URL)
 	}
 	id, err := b.store.AddSite(res)
 	if err != nil {

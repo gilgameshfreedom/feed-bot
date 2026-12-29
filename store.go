@@ -2,6 +2,8 @@ package main
 
 import (
 	"database/sql"
+	"net/url"
+	"strings"
 
 	_ "modernc.org/sqlite"
 )
@@ -60,10 +62,73 @@ func OpenStore(path string) (*Store, error) {
 
 func (s *Store) Close() error { return s.db.Close() }
 
-func (s *Store) HasSite(url string) (bool, error) {
-	var n int
-	err := s.db.QueryRow(`SELECT COUNT(*) FROM sites WHERE url = ?`, url).Scan(&n)
-	return n > 0, err
+// FindDuplicate returns the followed site that already covers res: either the
+// same address, or a site that already has all the posts of res.
+func (s *Store) FindDuplicate(res *Result) (*Site, error) {
+	sites, err := s.Sites()
+	if err != nil {
+		return nil, err
+	}
+	for i := range sites {
+		if canonical(sites[i].URL) == canonical(res.URL) {
+			return &sites[i], nil
+		}
+	}
+	links := map[string]bool{}
+	for _, e := range res.Entries {
+		if e.URL != "" {
+			links[canonical(e.URL)] = true
+		}
+	}
+	if len(links) < minLinks {
+		return nil, nil
+	}
+	for i := range sites {
+		known, err := s.countKnown(sites[i].ID, links)
+		if err != nil {
+			return nil, err
+		}
+		if known == len(links) {
+			return &sites[i], nil
+		}
+	}
+	return nil, nil
+}
+
+func (s *Store) countKnown(id int64, links map[string]bool) (int, error) {
+	rows, err := s.db.Query(`SELECT url FROM entries WHERE site_id = ?`, id)
+	if err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+	known := map[string]bool{}
+	for rows.Next() {
+		var u string
+		if err := rows.Scan(&u); err != nil {
+			return 0, err
+		}
+		if c := canonical(u); links[c] {
+			known[c] = true
+		}
+	}
+	return len(known), rows.Err()
+}
+
+// canonical reduces a URL to a form for comparison only.
+func canonical(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+	if p := u.Port(); p != "" && p != "80" && p != "443" {
+		host += ":" + p
+	}
+	c := host + strings.TrimRight(u.EscapedPath(), "/")
+	if u.RawQuery != "" {
+		c += "?" + u.RawQuery
+	}
+	return c
 }
 
 // AddSite stores a site and marks its current entries as already sent.
