@@ -158,3 +158,37 @@ func TestTokenIsNotInErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestDuplicatesAreRejected(t *testing.T) {
+	e := setup(t)
+	e.pages["/blog"] = `<link rel="alternate" type="application/rss+xml" href="/my.xml">`
+	e.pages["/my.xml"] = rss(1, 5)
+	e.pages["/other.xml"] = rss(2, 4)
+	e.pages["/different.xml"] = rss(4, 9)
+	e.say("/add " + e.site.URL + "/blog")
+	for _, path := range []string{"/blog", "/my.xml", "/my.xml/#top", "/other.xml"} {
+		if path == "/my.xml/#top" {
+			e.pages["/my.xml/"] = rss(1, 5)
+		}
+		if got := e.say("/add " + e.site.URL + path); !strings.Contains(got, "⚠️ Already following") || !strings.Contains(got, "#1 Blog") {
+			t.Errorf("%s: %s", path, got)
+		}
+	}
+	if sites, _ := e.bot.store.Sites(); len(sites) != 1 {
+		t.Fatalf("got %d sites", len(sites))
+	}
+	if got := e.say("/add " + e.site.URL + "/different.xml"); !strings.Contains(got, "Added") {
+		t.Fatal(got)
+	}
+}
+
+func TestCanonical(t *testing.T) {
+	for _, u := range []string{"http://example.com/blog", "https://www.example.com/blog/", "https://EXAMPLE.com:443/blog#x"} {
+		if got := canonical(u); got != "example.com/blog" {
+			t.Errorf("%s -> %s", u, got)
+		}
+	}
+	if canonical("https://example.com/?feed=a") == canonical("https://example.com/?feed=b") {
+		t.Error("query is ignored")
+	}
+}

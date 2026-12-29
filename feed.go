@@ -102,7 +102,7 @@ func (f *Fetcher) Discover(ctx context.Context, rawURL string) (*Result, error) 
 	var candidates []string
 	if pageErr == nil {
 		if res, err := parseFeed(page); err == nil {
-			res.URL = rawURL
+			res.URL = page.url.String()
 			return res, nil
 		}
 		base = page.url
@@ -121,7 +121,7 @@ func (f *Fetcher) Discover(ctx context.Context, rawURL string) (*Result, error) 
 			continue
 		}
 		if res, err := parseFeed(r); err == nil && len(res.Entries) > 0 {
-			res.URL = c
+			res.URL = r.url.String()
 			return res, nil
 		}
 	}
@@ -132,7 +132,7 @@ func (f *Fetcher) Discover(ctx context.Context, rawURL string) (*Result, error) 
 	if err != nil {
 		return nil, err
 	}
-	res.URL = rawURL
+	res.URL = page.url.String()
 	return res, nil
 }
 

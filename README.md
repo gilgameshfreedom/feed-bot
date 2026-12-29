@@ -15,6 +15,9 @@ When you add a site, the bot looks for its RSS or Atom feed. If there is none, i
 the page for new links below the same path (for example `/news/...`). Posts that already
 exist when you add a site are not sent.
 
+If you add a site that is already followed, the bot warns you and adds nothing. This also
+covers other addresses of the same site and feeds whose posts are all known already.
+
 ## Setup
 
 1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
