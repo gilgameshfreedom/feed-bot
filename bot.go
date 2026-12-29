@@ -209,7 +209,7 @@ func (b *Bot) checkSite(ctx context.Context, s Site) int {
 		if dbErr != nil {
 			log.Printf("save failure %s: %v", s.URL, dbErr)
 		} else if n == failuresAlert {
-			b.notify(ctx, fmt.Sprintf("⚠️ %s failed %d checks in a row: %v\n%s", s.Title, n, err, s.URL), false)
+			_ = b.notify(ctx, fmt.Sprintf("⚠️ %s failed %d checks in a row: %v\n%s", s.Title, n, err, s.URL), false)
 		}
 	} else {
 		skipped, err := b.store.SaveCheck(s.ID, res, maxPerCheck)
@@ -218,7 +218,7 @@ func (b *Bot) checkSite(ctx context.Context, s Site) int {
 			return 0
 		}
 		if skipped > 0 {
-			b.notify(ctx, fmt.Sprintf("%s: %d more new posts not shown\n%s", s.Title, skipped, s.URL), false)
+			_ = b.notify(ctx, fmt.Sprintf("%s: %d more new posts not shown\n%s", s.Title, skipped, s.URL), false)
 		}
 	}
 

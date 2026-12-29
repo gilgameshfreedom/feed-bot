@@ -37,7 +37,9 @@ func setup(t *testing.T) *testEnv {
 			return
 		}
 		var m struct{ Text string }
-		json.NewDecoder(r.Body).Decode(&m)
+		if err := json.NewDecoder(r.Body).Decode(&m); err != nil {
+			t.Error(err)
+		}
 		e.sent = append(e.sent, m.Text)
 		fmt.Fprint(w, `{"ok":true,"result":{}}`)
 	}))
@@ -98,7 +100,9 @@ func TestFeedLifecycle(t *testing.T) {
 		t.Fatal(got)
 	}
 	var left int
-	e.bot.store.db.QueryRow(`SELECT COUNT(*) FROM entries`).Scan(&left)
+	if err := e.bot.store.db.QueryRow(`SELECT COUNT(*) FROM entries`).Scan(&left); err != nil {
+		t.Fatal(err)
+	}
 	if left != 0 {
 		t.Fatalf("%d entries left after removal", left)
 	}
