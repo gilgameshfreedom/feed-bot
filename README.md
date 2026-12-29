@@ -41,6 +41,18 @@ Run only one instance per bot token.
 Every merge to `master` also publishes the image as `ghcr.io/gilgameshfreedom/feed-bot:latest`
 and `:sha-<commit>`.
 
+## Releases
+
+Push a version tag from an up-to-date `master`:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+This publishes the image as `:1.0.0` and creates a GitHub release with notes generated from
+the merged pull requests. `:latest` always follows `master`.
+
 ## Settings
 
 | Variable | Default | |
